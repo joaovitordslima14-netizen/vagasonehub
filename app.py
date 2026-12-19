@@ -166,7 +166,8 @@ def criar_app():
     </style></head><body>"""
 
     TOPO = """<header><div class="dentro">
-    <a class="marca" href="/"><span class="icone">💼</span>Vagas<span>OneHub</span></a>
+    <a class="marca" href="/"><img src="/static/icone-192.png" alt=""
+      style="width:42px;height:42px;border-radius:11px;object-fit:cover">Vagas<span>OneHub</span></a>
     <nav><a href="/">Vagas</a><a href="/curriculos">Meus currículos</a>
     <a href="/sair">Sair ({{ nome }})</a></nav></div></header><main>"""
 
@@ -215,8 +216,11 @@ def criar_app():
     .troca a:hover{text-decoration:underline}
     .rodape{text-align:center;color:#9db4bd;font-size:.78rem;margin-top:1.6rem}
     </style></head><body><div class="brilho b1"></div><div class="brilho b2"></div>
-    <main class="cartao"><div class="logo"><span class="icone">💼</span>
-    <h1>Vagas<span>OneHub</span></h1><p>{{ subtitulo }}</p></div>
+    <main class="cartao"><div class="logo">
+    <img src="/static/logo.jpg" alt="VagasOneHub"
+         style="width:190px;height:190px;object-fit:cover;border-radius:24px;
+                box-shadow:0 14px 34px rgba(15,32,39,.35)">
+    <p>{{ subtitulo }}</p></div>
     {% if erro %}<p class="erro">{{ erro }}</p>{% endif %}
     <form method="post">{{ campos|safe }}
     <button type="submit">{{ botao }}</button></form>
@@ -238,39 +242,17 @@ def criar_app():
             return f(*a, **kw)
         return interno
 
+    @app.route("/static/logo.jpg")
+    def logo():
+        import base64, logo_dados
+        return app.response_class(base64.b64decode(logo_dados.LOGO),
+                                  mimetype="image/jpeg")
+
     @app.route("/static/icone-<int:tamanho>.png")
     def icone(tamanho):
-        # Ícone gerado em código (PNG puro), sem arquivo binário no repo
-        import struct, zlib
-        n = max(48, min(tamanho, 512))
-        linhas = []
-        for y in range(n):
-            t = y / n
-            fundo = (int(15 + 44 * t), int(32 + 52 * t), int(39 + 61 * t))
-            linha = bytearray(b"\x00")
-            for x in range(n):
-                cor = fundo
-                # maleta verde
-                if n*.22 <= x <= n*.78 and n*.36 <= y <= n*.74:
-                    cor = (0, 200, 150)
-                    if n*.52 <= y <= n*.57:
-                        cor = (0, 166, 126)
-                    if n*.44 <= x <= n*.60 and n*.50 <= y <= n*.60:
-                        cor = (255, 255, 255)
-                # alça
-                if (n*.38 <= x <= n*.62 and n*.26 <= y <= n*.38
-                        and not (n*.42 <= x <= n*.58 and n*.30 <= y <= n*.36)):
-                    cor = (255, 255, 255)
-                linha += bytes(cor)
-            linhas.append(bytes(linha))
-        def bloco(tipo, dados):
-            return (struct.pack(">I", len(dados)) + tipo + dados
-                    + struct.pack(">I", zlib.crc32(tipo + dados) & 0xffffffff))
-        png = (b"\x89PNG\r\n\x1a\n"
-               + bloco(b"IHDR", struct.pack(">IIBBBBB", n, n, 8, 2, 0, 0, 0))
-               + bloco(b"IDAT", zlib.compress(b"".join(linhas)))
-               + bloco(b"IEND", b""))
-        return app.response_class(png, mimetype="image/png")
+        import base64, logo_dados
+        return app.response_class(base64.b64decode(logo_dados.ICONE),
+                                  mimetype="image/jpeg")
 
     @app.route("/sw.js")
     def service_worker():
