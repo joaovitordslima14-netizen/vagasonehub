@@ -218,8 +218,7 @@ def criar_app():
     </style></head><body><div class="brilho b1"></div><div class="brilho b2"></div>
     <main class="cartao"><div class="logo">
     <img src="/static/logo.svg" alt="VagasOneHub"
-         style="width:270px;max-width:100%;border-radius:20px;
-                box-shadow:0 14px 34px rgba(15,32,39,.30)">
+         style="width:300px;max-width:100%">
     <p>{{ subtitulo }}</p></div>
     {% if erro %}<p class="erro">{{ erro }}</p>{% endif %}
     <form method="post">{{ campos|safe }}

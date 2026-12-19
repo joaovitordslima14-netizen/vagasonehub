@@ -1,46 +1,21 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 480">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 300">
   <defs>
-    <linearGradient id="fundo" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#0b1f2a"/>
-      <stop offset="1" stop-color="#14384a"/>
-    </linearGradient>
-    <linearGradient id="tile" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#00d9a5"/>
-      <stop offset="0.55" stop-color="#00b4a2"/>
+    <linearGradient id="seta" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#00c896"/>
       <stop offset="1" stop-color="#2979ff"/>
     </linearGradient>
   </defs>
-  <rect width="760" height="480" rx="44" fill="url(#fundo)"/>
-
-  <!-- monograma: V formado por nós conectados (hub) -->
-  <g transform="translate(280,56)">
-    <rect width="200" height="200" rx="52" fill="url(#tile)"/>
-    <!-- conexões -->
-    <g stroke="#ffffff" stroke-opacity="0.55" stroke-width="5" stroke-linecap="round">
-      <line x1="46" y1="52" x2="100" y2="148"/>
-      <line x1="100" y1="148" x2="154" y2="52"/>
-      <line x1="46" y1="52" x2="154" y2="52" stroke-opacity="0.30"/>
-    </g>
-    <!-- o V -->
-    <path d="M46 52 L100 148 L154 52" fill="none" stroke="#ffffff"
-          stroke-width="21" stroke-linecap="round" stroke-linejoin="round"/>
-    <!-- nós -->
-    <circle cx="46" cy="52" r="15" fill="#0b1f2a"/>
-    <circle cx="46" cy="52" r="8" fill="#ffffff"/>
-    <circle cx="154" cy="52" r="15" fill="#0b1f2a"/>
-    <circle cx="154" cy="52" r="8" fill="#ffffff"/>
-    <circle cx="100" cy="148" r="17" fill="#0b1f2a"/>
-    <circle cx="100" cy="148" r="9.5" fill="#2ee6b8"/>
-  </g>
-
+  <rect width="760" height="300" fill="#ffffff"/>
   <!-- wordmark -->
-  <text x="376" y="348" text-anchor="end"
+  <text x="374" y="158" text-anchor="end"
         font-family="'Segoe UI', Arial, Helvetica, sans-serif"
-        font-size="63" font-weight="700" letter-spacing="-1.5" fill="#ffffff">Vagas</text>
-  <text x="384" y="348" text-anchor="start"
+        font-size="84" font-weight="700" letter-spacing="-3" fill="#102a36">vagas</text>
+  <text x="382" y="158" text-anchor="start"
         font-family="'Segoe UI', Arial, Helvetica, sans-serif"
-        font-size="63" font-weight="700" letter-spacing="-1.5" fill="#2ee6b8">OneHub</text>
-  <text x="380" y="396" text-anchor="middle"
-        font-family="'Segoe UI', Arial, Helvetica, sans-serif"
-        font-size="17" font-weight="600" letter-spacing="5.5" fill="#8fb4c2">SUAS VAGAS · SEUS CURRÍCULOS · UM LUGAR SÓ</text>
+        font-size="84" font-weight="700" letter-spacing="-3" fill="#00a67e">onehub</text>
+  <!-- seta-sorriso: de vagas até hub, tudo conectado -->
+  <path d="M118 196 Q 380 262 622 190" fill="none" stroke="url(#seta)"
+        stroke-width="13" stroke-linecap="round"/>
+  <path d="M596 172 L632 184 L610 214" fill="none" stroke="#2979ff"
+        stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>
