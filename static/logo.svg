@@ -1,17 +1,58 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360">
-  <rect width="640" height="360" rx="36" fill="#102a36"/>
-  <!-- emblema: maleta + lupa -->
-  <g transform="translate(220,52)">
-    <rect x="62" y="0" width="76" height="34" rx="14" fill="none" stroke="#2ee6b8" stroke-width="13"/>
-    <rect x="0" y="26" width="200" height="132" rx="22" fill="#00c896"/>
-    <rect x="0" y="78" width="200" height="16" fill="#102a36" opacity="0.28"/>
-    <rect x="82" y="70" width="36" height="30" rx="7" fill="#ffffff"/>
-    <circle cx="138" cy="112" r="42" fill="#102a36" fill-opacity="0.18" stroke="#2979ff" stroke-width="15"/>
-    <line x1="168" y1="144" x2="198" y2="176" stroke="#2979ff" stroke-width="17" stroke-linecap="round"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 420">
+  <defs>
+    <linearGradient id="fundo" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0d2431"/>
+      <stop offset="1" stop-color="#1d4356"/>
+    </linearGradient>
+    <linearGradient id="maleta" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#0fd8a4"/>
+      <stop offset="1" stop-color="#00a67e"/>
+    </linearGradient>
+    <linearGradient id="lente" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#bfe9ff" stop-opacity="0.55"/>
+      <stop offset="1" stop-color="#2979ff" stop-opacity="0.12"/>
+    </linearGradient>
+  </defs>
+  <rect width="720" height="420" rx="40" fill="url(#fundo)"/>
+  <!-- grade de pontos decorativa -->
+  <g fill="#ffffff" opacity="0.10">
+    <circle cx="86" cy="70" r="4"/><circle cx="122" cy="70" r="4"/><circle cx="158" cy="70" r="4"/>
+    <circle cx="86" cy="106" r="4"/><circle cx="122" cy="106" r="4"/><circle cx="158" cy="106" r="4"/>
+    <circle cx="562" cy="70" r="4"/><circle cx="598" cy="70" r="4"/><circle cx="634" cy="70" r="4"/>
+    <circle cx="562" cy="106" r="4"/><circle cx="598" cy="106" r="4"/><circle cx="634" cy="106" r="4"/>
   </g>
-  <text x="320" y="292" text-anchor="middle"
+  <!-- sombra -->
+  <ellipse cx="360" cy="262" rx="150" ry="16" fill="#000000" opacity="0.30"/>
+  <!-- emblema -->
+  <g transform="translate(248,44)">
+    <!-- alça -->
+    <rect x="70" y="2" width="84" height="40" rx="16" fill="none" stroke="#2ee6b8" stroke-width="14"/>
+    <rect x="58" y="30" width="22" height="22" rx="6" fill="#0b7d63"/>
+    <rect x="144" y="30" width="22" height="22" rx="6" fill="#0b7d63"/>
+    <!-- corpo da maleta -->
+    <rect x="0" y="38" width="224" height="152" rx="24" fill="url(#maleta)"/>
+    <!-- tampa -->
+    <path d="M0 62 a24 24 0 0 1 24-24 h176 a24 24 0 0 1 24 24 v34 h-224 z" fill="#ffffff" opacity="0.14"/>
+    <!-- faixa central -->
+    <rect x="0" y="94" width="224" height="17" fill="#0d2431" opacity="0.30"/>
+    <!-- costura -->
+    <rect x="14" y="52" width="196" height="124" rx="16" fill="none"
+          stroke="#ffffff" stroke-opacity="0.45" stroke-width="2.5" stroke-dasharray="7 6"/>
+    <!-- fecho -->
+    <rect x="92" y="86" width="40" height="34" rx="8" fill="#ffffff"/>
+    <circle cx="112" cy="103" r="6" fill="#00a67e"/>
+    <!-- lupa -->
+    <line x1="186" y1="160" x2="222" y2="198" stroke="#1e5fd6" stroke-width="19" stroke-linecap="round"/>
+    <circle cx="154" cy="126" r="47" fill="url(#lente)" stroke="#2979ff" stroke-width="15"/>
+    <path d="M126 102 a34 34 0 0 1 20-14" fill="none" stroke="#ffffff"
+          stroke-opacity="0.85" stroke-width="7" stroke-linecap="round"/>
+  </g>
+  <!-- nome -->
+  <text x="356" y="348" text-anchor="end"
         font-family="'Segoe UI', Arial, Helvetica, sans-serif"
-        font-size="54" font-weight="700" letter-spacing="-1">
-    <tspan fill="#ffffff">Vagas</tspan><tspan fill="#2ee6b8">OneHub</tspan>
-  </text>
+        font-size="60" font-weight="700" fill="#ffffff">Vagas</text>
+  <text x="364" y="348" text-anchor="start"
+        font-family="'Segoe UI', Arial, Helvetica, sans-serif"
+        font-size="60" font-weight="700" fill="#2ee6b8">OneHub</text>
+  <rect x="270" y="368" width="180" height="5" rx="2.5" fill="#00c896" opacity="0.8"/>
 </svg>
