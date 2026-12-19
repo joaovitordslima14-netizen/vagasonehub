@@ -98,14 +98,63 @@ def criar_app():
     app.secret_key = _chave_secreta()
     app.config["MAX_CONTENT_LENGTH"] = 10 * 1024 * 1024  # 10 MB por currículo
 
-    CSS = """<style>body{font-family:system-ui;max-width:860px;margin:2rem auto;
-    padding:0 1rem}.vaga,.cartao{border:1px solid #ddd;border-radius:10px;
-    padding:1rem;margin:.7rem 0}.score{background:#0a7;color:#fff;
-    border-radius:6px;padding:.1rem .5rem}small{color:#666}
-    input,select,button{padding:.5rem;margin:.3rem 0;width:100%;
-    box-sizing:border-box}button{background:#0a7;color:#fff;border:0;
-    border-radius:6px;cursor:pointer}.erro{color:#c00}.ok{color:#0a7}
-    nav a{margin-right:1rem}</style>"""
+    CSS = """<!doctype html><html lang="pt-BR"><head><meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>VagasOneHub</title><style>
+    *{box-sizing:border-box}
+    body{font-family:'Segoe UI',system-ui,-apple-system,sans-serif;margin:0;
+      background:#eef4f6;color:#1d333d}
+    header{background:linear-gradient(135deg,#0f2027 0%,#203a43 45%,#2c5364 100%);
+      padding:1rem 1.2rem;box-shadow:0 4px 18px rgba(15,32,39,.35);
+      position:sticky;top:0;z-index:10}
+    header .dentro{max-width:900px;margin:0 auto;display:flex;align-items:center;
+      gap:1.2rem;flex-wrap:wrap}
+    .marca{display:flex;align-items:center;gap:.6rem;color:#fff;font-weight:800;
+      font-size:1.25rem;text-decoration:none;letter-spacing:-.4px}
+    .marca span{color:#2ee6b8}
+    .marca .icone{display:inline-flex;align-items:center;justify-content:center;
+      width:38px;height:38px;border-radius:11px;font-size:19px;
+      background:linear-gradient(135deg,#00c896,#2979ff);
+      box-shadow:0 6px 16px rgba(0,200,150,.45)}
+    nav{margin-left:auto;display:flex;gap:.4rem;flex-wrap:wrap}
+    nav a{color:#d7e6ec;text-decoration:none;font-weight:600;font-size:.95rem;
+      padding:.5rem .9rem;border-radius:999px;transition:background .2s,color .2s}
+    nav a:hover{background:rgba(255,255,255,.14);color:#fff}
+    main{max-width:900px;margin:2rem auto;padding:0 1rem 3rem}
+    h1{font-size:1.7rem;letter-spacing:-.5px;color:#14323f;margin:.2rem 0 1.2rem}
+    h3{color:#14323f;margin:.2rem 0 .8rem}
+    .vaga,.cartao{background:#fff;border-radius:16px;padding:1.2rem 1.3rem;
+      margin:.9rem 0;box-shadow:0 4px 18px rgba(20,50,63,.08);
+      border:1px solid #e2edf1;transition:transform .15s,box-shadow .15s}
+    .vaga:hover{transform:translateY(-2px);box-shadow:0 10px 26px rgba(20,50,63,.14)}
+    .score{display:inline-block;background:linear-gradient(135deg,#00c896,#00a67e);
+      color:#fff;border-radius:999px;padding:.15rem .65rem;font-weight:800;
+      font-size:.85rem;margin-right:.4rem}
+    small{color:#6b7c85}
+    .vaga a{color:#00a67e;font-weight:700;text-decoration:none}
+    .vaga a:hover{text-decoration:underline}
+    input,select{padding:.75rem .9rem;margin:.35rem 0;width:100%;
+      border:1.5px solid #d7e1e6;border-radius:12px;font-size:.97rem;
+      background:#f7fafb;transition:border-color .2s,box-shadow .2s}
+    input:focus,select:focus{outline:none;border-color:#00c896;background:#fff;
+      box-shadow:0 0 0 4px rgba(0,200,150,.16)}
+    button{padding:.8rem 1.2rem;margin:.5rem 0;width:100%;border:0;border-radius:12px;
+      font-size:.98rem;font-weight:700;color:#fff;cursor:pointer;
+      background:linear-gradient(135deg,#00c896,#00a67e);
+      box-shadow:0 8px 20px rgba(0,166,126,.3);transition:transform .15s}
+    button:hover{transform:translateY(-1px)}
+    .erro{background:#fdecec;color:#b3261e;border:1px solid #f5c6c2;border-radius:12px;
+      padding:.75rem 1rem}
+    .ok{background:#e6f8f2;color:#047857;border:1px solid #a7e8d3;border-radius:12px;
+      padding:.75rem 1rem}
+    label{font-size:.95rem}
+    @media(max-width:560px){nav{margin-left:0}}
+    </style></head><body>"""
+
+    TOPO = """<header><div class="dentro">
+    <a class="marca" href="/"><span class="icone">💼</span>Vagas<span>OneHub</span></a>
+    <nav><a href="/">Vagas</a><a href="/curriculos">Meus currículos</a>
+    <a href="/sair">Sair ({{ nome }})</a></nav></div></header><main>"""
 
     AUTH = """<!doctype html><html lang="pt-BR"><head><meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -162,8 +211,6 @@ def criar_app():
             AUTH, titulo=titulo, subtitulo=subtitulo, campos=campos,
             botao=botao, troca=troca, erro=erro)
 
-    TOPO = """<nav><a href="/">Vagas</a><a href="/curriculos">Meus currículos</a>
-    <a href="/sair">Sair ({{ nome }})</a></nav>"""
 
     def login_obrigatorio(f):
         @wraps(f)
@@ -375,7 +422,7 @@ def criar_app():
                 <option value="{{chave}}"
                   {% if chave==u['proximidade'] %}selected{% endif %}>
                   {{rotulo}}</option>{% endfor %}</select>
-              <button>Salvar localização</button></form></div>""",
+              <button>Salvar localização</button></form></div></main></body></html>""",
             nome=session["nome"], cvs=cvs,
             rotulos=perfil_mod.ROTULOS_AREA, pref=u["preferencia"],
             opcoes=opcoes, areas=opcoes[1:], u=u, sugestao=sugestao,
@@ -449,7 +496,7 @@ def criar_app():
               </strong></small><br>{% endif %}
               <a href="{{ v.link }}" target="_blank">Abrir vaga e candidatar</a>
             </div>{% else %}<p>Nenhuma vaga ainda. Clique em buscar.</p>
-            {% endfor %}""",
+            {% endfor %}</main></body></html>""",
             nome=session["nome"], vagas=vagas, cvs=cvs)
 
     return app
