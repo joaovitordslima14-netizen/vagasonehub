@@ -110,7 +110,11 @@ def criar_app():
 
     CSS = """<!doctype html><html lang="pt-BR"><head><meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>VagasOneHub</title><style>
+    <title>VagasOneHub</title><link rel="manifest" href="/static/manifest.webmanifest">
+    <meta name="theme-color" content="#0f2027">
+    <link rel="icon" href="/static/icone-192.png">
+    <link rel="apple-touch-icon" href="/static/icone-192.png">
+    <script>if('serviceWorker' in navigator){navigator.serviceWorker.register('/sw.js')}</script><style>
     *{box-sizing:border-box}
     body{font-family:'Segoe UI',system-ui,-apple-system,sans-serif;margin:0;
       background:#eef4f6;color:#1d333d}
@@ -168,7 +172,11 @@ def criar_app():
 
     AUTH = """<!doctype html><html lang="pt-BR"><head><meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>{{ titulo }} · VagasOneHub</title><style>
+    <title>{{ titulo }} · VagasOneHub</title><link rel="manifest" href="/static/manifest.webmanifest">
+    <meta name="theme-color" content="#0f2027">
+    <link rel="icon" href="/static/icone-192.png">
+    <link rel="apple-touch-icon" href="/static/icone-192.png">
+    <script>if('serviceWorker' in navigator){navigator.serviceWorker.register('/sw.js')}</script><style>
     *{box-sizing:border-box;margin:0;padding:0}
     body{font-family:'Segoe UI',system-ui,-apple-system,sans-serif;min-height:100vh;
       display:flex;align-items:center;justify-content:center;padding:1rem;
@@ -229,6 +237,47 @@ def criar_app():
                 return redirect(url_for("login"))
             return f(*a, **kw)
         return interno
+
+    @app.route("/static/icone-<int:tamanho>.png")
+    def icone(tamanho):
+        # Ícone gerado em código (PNG puro), sem arquivo binário no repo
+        import struct, zlib
+        n = max(48, min(tamanho, 512))
+        linhas = []
+        for y in range(n):
+            t = y / n
+            fundo = (int(15 + 44 * t), int(32 + 52 * t), int(39 + 61 * t))
+            linha = bytearray(b"\x00")
+            for x in range(n):
+                cor = fundo
+                # maleta verde
+                if n*.22 <= x <= n*.78 and n*.36 <= y <= n*.74:
+                    cor = (0, 200, 150)
+                    if n*.52 <= y <= n*.57:
+                        cor = (0, 166, 126)
+                    if n*.44 <= x <= n*.60 and n*.50 <= y <= n*.60:
+                        cor = (255, 255, 255)
+                # alça
+                if (n*.38 <= x <= n*.62 and n*.26 <= y <= n*.38
+                        and not (n*.42 <= x <= n*.58 and n*.30 <= y <= n*.36)):
+                    cor = (255, 255, 255)
+                linha += bytes(cor)
+            linhas.append(bytes(linha))
+        def bloco(tipo, dados):
+            return (struct.pack(">I", len(dados)) + tipo + dados
+                    + struct.pack(">I", zlib.crc32(tipo + dados) & 0xffffffff))
+        png = (b"\x89PNG\r\n\x1a\n"
+               + bloco(b"IHDR", struct.pack(">IIBBBBB", n, n, 8, 2, 0, 0, 0))
+               + bloco(b"IDAT", zlib.compress(b"".join(linhas)))
+               + bloco(b"IEND", b""))
+        return app.response_class(png, mimetype="image/png")
+
+    @app.route("/sw.js")
+    def service_worker():
+        resp = app.send_static_file("sw.js")
+        resp.headers["Service-Worker-Allowed"] = "/"
+        resp.headers["Cache-Control"] = "no-cache"
+        return resp
 
     @app.route("/registrar", methods=["GET", "POST"])
     def registrar():
