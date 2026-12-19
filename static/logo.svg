@@ -1,58 +1,46 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 420">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 480">
   <defs>
     <linearGradient id="fundo" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#0d2431"/>
-      <stop offset="1" stop-color="#1d4356"/>
+      <stop offset="0" stop-color="#0b1f2a"/>
+      <stop offset="1" stop-color="#14384a"/>
     </linearGradient>
-    <linearGradient id="maleta" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#0fd8a4"/>
-      <stop offset="1" stop-color="#00a67e"/>
-    </linearGradient>
-    <linearGradient id="lente" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#bfe9ff" stop-opacity="0.55"/>
-      <stop offset="1" stop-color="#2979ff" stop-opacity="0.12"/>
+    <linearGradient id="tile" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#00d9a5"/>
+      <stop offset="0.55" stop-color="#00b4a2"/>
+      <stop offset="1" stop-color="#2979ff"/>
     </linearGradient>
   </defs>
-  <rect width="720" height="420" rx="40" fill="url(#fundo)"/>
-  <!-- grade de pontos decorativa -->
-  <g fill="#ffffff" opacity="0.10">
-    <circle cx="86" cy="70" r="4"/><circle cx="122" cy="70" r="4"/><circle cx="158" cy="70" r="4"/>
-    <circle cx="86" cy="106" r="4"/><circle cx="122" cy="106" r="4"/><circle cx="158" cy="106" r="4"/>
-    <circle cx="562" cy="70" r="4"/><circle cx="598" cy="70" r="4"/><circle cx="634" cy="70" r="4"/>
-    <circle cx="562" cy="106" r="4"/><circle cx="598" cy="106" r="4"/><circle cx="634" cy="106" r="4"/>
+  <rect width="760" height="480" rx="44" fill="url(#fundo)"/>
+
+  <!-- monograma: V formado por nós conectados (hub) -->
+  <g transform="translate(280,56)">
+    <rect width="200" height="200" rx="52" fill="url(#tile)"/>
+    <!-- conexões -->
+    <g stroke="#ffffff" stroke-opacity="0.55" stroke-width="5" stroke-linecap="round">
+      <line x1="46" y1="52" x2="100" y2="148"/>
+      <line x1="100" y1="148" x2="154" y2="52"/>
+      <line x1="46" y1="52" x2="154" y2="52" stroke-opacity="0.30"/>
+    </g>
+    <!-- o V -->
+    <path d="M46 52 L100 148 L154 52" fill="none" stroke="#ffffff"
+          stroke-width="21" stroke-linecap="round" stroke-linejoin="round"/>
+    <!-- nós -->
+    <circle cx="46" cy="52" r="15" fill="#0b1f2a"/>
+    <circle cx="46" cy="52" r="8" fill="#ffffff"/>
+    <circle cx="154" cy="52" r="15" fill="#0b1f2a"/>
+    <circle cx="154" cy="52" r="8" fill="#ffffff"/>
+    <circle cx="100" cy="148" r="17" fill="#0b1f2a"/>
+    <circle cx="100" cy="148" r="9.5" fill="#2ee6b8"/>
   </g>
-  <!-- sombra -->
-  <ellipse cx="360" cy="262" rx="150" ry="16" fill="#000000" opacity="0.30"/>
-  <!-- emblema -->
-  <g transform="translate(248,44)">
-    <!-- alça -->
-    <rect x="70" y="2" width="84" height="40" rx="16" fill="none" stroke="#2ee6b8" stroke-width="14"/>
-    <rect x="58" y="30" width="22" height="22" rx="6" fill="#0b7d63"/>
-    <rect x="144" y="30" width="22" height="22" rx="6" fill="#0b7d63"/>
-    <!-- corpo da maleta -->
-    <rect x="0" y="38" width="224" height="152" rx="24" fill="url(#maleta)"/>
-    <!-- tampa -->
-    <path d="M0 62 a24 24 0 0 1 24-24 h176 a24 24 0 0 1 24 24 v34 h-224 z" fill="#ffffff" opacity="0.14"/>
-    <!-- faixa central -->
-    <rect x="0" y="94" width="224" height="17" fill="#0d2431" opacity="0.30"/>
-    <!-- costura -->
-    <rect x="14" y="52" width="196" height="124" rx="16" fill="none"
-          stroke="#ffffff" stroke-opacity="0.45" stroke-width="2.5" stroke-dasharray="7 6"/>
-    <!-- fecho -->
-    <rect x="92" y="86" width="40" height="34" rx="8" fill="#ffffff"/>
-    <circle cx="112" cy="103" r="6" fill="#00a67e"/>
-    <!-- lupa -->
-    <line x1="186" y1="160" x2="222" y2="198" stroke="#1e5fd6" stroke-width="19" stroke-linecap="round"/>
-    <circle cx="154" cy="126" r="47" fill="url(#lente)" stroke="#2979ff" stroke-width="15"/>
-    <path d="M126 102 a34 34 0 0 1 20-14" fill="none" stroke="#ffffff"
-          stroke-opacity="0.85" stroke-width="7" stroke-linecap="round"/>
-  </g>
-  <!-- nome -->
-  <text x="356" y="348" text-anchor="end"
+
+  <!-- wordmark -->
+  <text x="376" y="348" text-anchor="end"
         font-family="'Segoe UI', Arial, Helvetica, sans-serif"
-        font-size="60" font-weight="700" fill="#ffffff">Vagas</text>
-  <text x="364" y="348" text-anchor="start"
+        font-size="63" font-weight="700" letter-spacing="-1.5" fill="#ffffff">Vagas</text>
+  <text x="384" y="348" text-anchor="start"
         font-family="'Segoe UI', Arial, Helvetica, sans-serif"
-        font-size="60" font-weight="700" fill="#2ee6b8">OneHub</text>
-  <rect x="270" y="368" width="180" height="5" rx="2.5" fill="#00c896" opacity="0.8"/>
+        font-size="63" font-weight="700" letter-spacing="-1.5" fill="#2ee6b8">OneHub</text>
+  <text x="380" y="396" text-anchor="middle"
+        font-family="'Segoe UI', Arial, Helvetica, sans-serif"
+        font-size="17" font-weight="600" letter-spacing="5.5" fill="#8fb4c2">SUAS VAGAS · SEUS CURRÍCULOS · UM LUGAR SÓ</text>
 </svg>
