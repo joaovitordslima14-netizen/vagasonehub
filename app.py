@@ -75,6 +75,8 @@ def coletar(usuario_id=None, preferencia="recente"):
 
 
 def _chave_secreta():
+    if os.environ.get("SECRET_KEY"):
+        return os.environ["SECRET_KEY"]
     caminho = os.path.join(BASE, "dados", ".secret")
     if os.path.exists(caminho):
         return open(caminho).read().strip()
@@ -393,8 +395,12 @@ def criar_app():
     return app
 
 
+# Instância pro gunicorn (Render): gunicorn app:app
+app = criar_app()
+
 if __name__ == "__main__":
     if len(sys.argv) > 1 and sys.argv[1] == "coletar":
         coletar()
     else:
-        criar_app().run(port=5000, debug=True)
+        app.run(host="0.0.0.0", port=int(os.environ.get("PORT", 5000)),
+                debug=not os.environ.get("PORT"))
