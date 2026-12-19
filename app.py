@@ -442,8 +442,14 @@ def criar_app():
     def coletar_web():
         uid = session["usuario_id"]
         u = db.um("SELECT preferencia FROM usuarios WHERE id=?", (uid,))
-        vagas = coletar(uid, u["preferencia"])
-        flash(f"Busca concluída: {len(vagas)} vagas pra ti.", "ok")
+        try:
+            vagas = coletar(uid, u["preferencia"])
+            flash(f"Busca concluída: {len(vagas)} vagas pra ti.", "ok")
+        except Exception as e:
+            import traceback
+            traceback.print_exc()
+            flash(f"A busca falhou ({type(e).__name__}). Tenta de novo "
+                  "em alguns instantes.", "erro")
         return redirect(url_for("index"))
 
     @app.route("/")

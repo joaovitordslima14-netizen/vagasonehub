@@ -54,7 +54,8 @@ def executar(sql, params=()):
     """INSERT/UPDATE/DELETE com commit. Retorna o id inserido, se houver."""
     con = conectar()
     try:
-        if _postgres() and sql.strip().upper().startswith("INSERT"):
+        if (_postgres() and sql.strip().upper().startswith("INSERT")
+                and "vagas_cache" not in sql):
             cur = con.execute(_sql(sql) + " RETURNING id", params)
             novo_id = cur.fetchone()["id"]
         else:
