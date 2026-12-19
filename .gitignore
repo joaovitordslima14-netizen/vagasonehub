@@ -1,0 +1,11 @@
+# Dados pessoais e locais — nunca versionar
+dados/
+*.db
+.secret
+.env
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/

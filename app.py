@@ -1,0 +1,331 @@
+"""App pessoal de vagas do João.
+
+Uso:
+  python app.py           -> sobe o site em http://localhost:5000
+  python app.py coletar   -> coleta vagas (perfil padrão do config.py)
+Requer: pip install flask pypdf
+
+No site: crie sua conta, cadastre seus currículos (PDF/DOCX/TXT) e escolha
+a preferência (currículo mais recente ou uma área). A busca usa as skills
+extraídas dos currículos e indica qual enviar em cada vaga.
+"""
+import json
+import os
+import secrets
+import sys
+from functools import wraps
+
+import config
+import db
+import matcher
+import perfil as perfil_mod
+from coletores import adzuna, gupy, jooble, linkedin_email
+
+BASE = os.path.dirname(os.path.abspath(__file__))
+
+
+def arquivo_vagas(usuario_id=None):
+    nome = f"vagas_{usuario_id}.json" if usuario_id else "vagas.json"
+    return os.path.join(BASE, "dados", nome)
+
+
+def curriculos_do_usuario(usuario_id):
+    con = db.conectar()
+    linhas = con.execute(
+        "SELECT * FROM curriculos WHERE usuario_id=? ORDER BY id DESC",
+        (usuario_id,)).fetchall()
+    con.close()
+    return [dict(l, skills=json.loads(l["skills"])) for l in linhas]
+
+
+def coletar(usuario_id=None, preferencia="recente"):
+    perfil = None
+    if usuario_id:
+        perfil = perfil_mod.montar_perfil(
+            curriculos_do_usuario(usuario_id), preferencia)
+    todas = []
+    for termo in config.BUSCAS:
+        print(f"Buscando '{termo}'...")
+        todas += gupy.buscar(termo)
+        todas += adzuna.buscar(termo, config.LOCAL_BUSCA)
+        todas += jooble.buscar(termo, config.LOCAL_BUSCA)
+    todas += linkedin_email.buscar()
+    print(f"Coletadas: {len(todas)} vagas brutas")
+    filtradas = matcher.processar(todas, perfil)
+    print(f"Após filtros/dedupe: {len(filtradas)} vagas")
+    destino = arquivo_vagas(usuario_id)
+    os.makedirs(os.path.dirname(destino), exist_ok=True)
+    with open(destino, "w", encoding="utf-8") as f:
+        json.dump(filtradas, f, ensure_ascii=False, indent=2)
+    return filtradas
+
+
+def _chave_secreta():
+    caminho = os.path.join(BASE, "dados", ".secret")
+    if os.path.exists(caminho):
+        return open(caminho).read().strip()
+    os.makedirs(os.path.dirname(caminho), exist_ok=True)
+    chave = secrets.token_hex(32)
+    with open(caminho, "w") as f:
+        f.write(chave)
+    return chave
+
+
+def criar_app():
+    from flask import (Flask, abort, flash, redirect, render_template_string,
+                       request, send_file, session, url_for)
+    from werkzeug.security import check_password_hash, generate_password_hash
+    from werkzeug.utils import secure_filename
+
+    db.iniciar()
+    app = Flask(__name__)
+    app.secret_key = _chave_secreta()
+    app.config["MAX_CONTENT_LENGTH"] = 10 * 1024 * 1024  # 10 MB por currículo
+
+    CSS = """<style>body{font-family:system-ui;max-width:860px;margin:2rem auto;
+    padding:0 1rem}.vaga,.cartao{border:1px solid #ddd;border-radius:10px;
+    padding:1rem;margin:.7rem 0}.score{background:#0a7;color:#fff;
+    border-radius:6px;padding:.1rem .5rem}small{color:#666}
+    input,select,button{padding:.5rem;margin:.3rem 0;width:100%;
+    box-sizing:border-box}button{background:#0a7;color:#fff;border:0;
+    border-radius:6px;cursor:pointer}.erro{color:#c00}.ok{color:#0a7}
+    nav a{margin-right:1rem}</style>"""
+    TOPO = """<nav><a href="/">Vagas</a><a href="/curriculos">Meus currículos</a>
+    <a href="/sair">Sair ({{ nome }})</a></nav>"""
+
+    def login_obrigatorio(f):
+        @wraps(f)
+        def interno(*a, **kw):
+            if "usuario_id" not in session:
+                return redirect(url_for("login"))
+            return f(*a, **kw)
+        return interno
+
+    @app.route("/registrar", methods=["GET", "POST"])
+    def registrar():
+        erro = None
+        if request.method == "POST":
+            nome = request.form["nome"].strip()
+            email = request.form["email"].strip().lower()
+            senha = request.form["senha"]
+            if len(senha) < 6:
+                erro = "A senha precisa de pelo menos 6 caracteres."
+            else:
+                con = db.conectar()
+                try:
+                    cur = con.execute(
+                        "INSERT INTO usuarios (nome, email, senha_hash) "
+                        "VALUES (?, ?, ?)",
+                        (nome, email, generate_password_hash(senha)))
+                    con.commit()
+                    session["usuario_id"] = cur.lastrowid
+                    session["nome"] = nome
+                    return redirect(url_for("curriculos"))
+                except Exception:
+                    erro = "Esse e-mail já tem conta. Faça login."
+                finally:
+                    con.close()
+        return render_template_string(
+            CSS + """<h1>Criar conta</h1>{% if erro %}<p class=erro>{{erro}}</p>
+            {% endif %}<form method=post>
+            <input name=nome placeholder="Seu nome" required>
+            <input name=email type=email placeholder="E-mail" required>
+            <input name=senha type=password placeholder="Senha" required>
+            <button>Criar conta</button></form>
+            <p>Já tem conta? <a href="/login">Entrar</a></p>""", erro=erro)
+
+    @app.route("/login", methods=["GET", "POST"])
+    def login():
+        erro = None
+        if request.method == "POST":
+            email = request.form["email"].strip().lower()
+            con = db.conectar()
+            u = con.execute("SELECT * FROM usuarios WHERE email=?",
+                            (email,)).fetchone()
+            con.close()
+            if u and check_password_hash(u["senha_hash"], request.form["senha"]):
+                session["usuario_id"] = u["id"]
+                session["nome"] = u["nome"]
+                return redirect(url_for("index"))
+            erro = "E-mail ou senha incorretos."
+        return render_template_string(
+            CSS + """<h1>Entrar</h1>{% if erro %}<p class=erro>{{erro}}</p>
+            {% endif %}<form method=post>
+            <input name=email type=email placeholder="E-mail" required>
+            <input name=senha type=password placeholder="Senha" required>
+            <button>Entrar</button></form>
+            <p>Primeira vez? <a href="/registrar">Criar conta</a></p>""",
+            erro=erro)
+
+    @app.route("/sair")
+    def sair():
+        session.clear()
+        return redirect(url_for("login"))
+
+    @app.route("/curriculos", methods=["GET", "POST"])
+    @login_obrigatorio
+    def curriculos():
+        uid = session["usuario_id"]
+        if request.method == "POST":
+            if "preferencia" in request.form:
+                con = db.conectar()
+                con.execute("UPDATE usuarios SET preferencia=? WHERE id=?",
+                            (request.form["preferencia"], uid))
+                con.commit(); con.close()
+                flash("Preferência salva. Rode uma nova busca pra aplicar.", "ok")
+                return redirect(url_for("curriculos"))
+            arq = request.files.get("curriculo")
+            nome = request.form.get("nome", "").strip()
+            area = request.form.get("area", "auto")
+            if not arq or not arq.filename:
+                flash("Escolha um arquivo PDF, DOCX ou TXT.", "erro")
+                return redirect(url_for("curriculos"))
+            conteudo = arq.read()
+            try:
+                texto = perfil_mod.extrair_texto(arq.filename, conteudo)
+            except Exception as e:
+                flash(f"Não consegui ler o arquivo: {e}", "erro")
+                return redirect(url_for("curriculos"))
+            nome = nome or os.path.splitext(arq.filename)[0]
+            if area == "auto":
+                area = perfil_mod.detectar_area(texto, nome)
+            skills = perfil_mod.detectar_skills(texto)
+            destino = os.path.join(
+                db.PASTA_CURRICULOS,
+                f"{uid}_{secrets.token_hex(4)}_{secure_filename(arq.filename)}")
+            with open(destino, "wb") as f:
+                f.write(conteudo)
+            con = db.conectar()
+            con.execute(
+                "INSERT INTO curriculos (usuario_id, nome, area, arquivo, "
+                "texto, skills) VALUES (?, ?, ?, ?, ?, ?)",
+                (uid, nome, area, destino, texto,
+                 perfil_mod.skills_json(skills)))
+            con.commit(); con.close()
+            flash(f"Currículo '{nome}' cadastrado "
+                  f"({perfil_mod.ROTULOS_AREA[area]}; "
+                  f"{len(skills)} skills detectadas).", "ok")
+            return redirect(url_for("curriculos"))
+
+        con = db.conectar()
+        u = con.execute("SELECT preferencia FROM usuarios WHERE id=?",
+                        (uid,)).fetchone()
+        con.close()
+        opcoes = ["recente", "desenvolvimento", "dados", "suporte",
+                  "administrativo"]
+        return render_template_string(
+            CSS + TOPO + """
+            <h1>Meus currículos</h1>
+            {% for cat, msg in get_flashed_messages(with_categories=true) %}
+            <p class="{{cat}}">{{msg}}</p>{% endfor %}
+            {% for c in cvs %}<div class=cartao>
+              <strong>{{c.nome}}</strong>
+              <small>· {{rotulos[c.area]}} · cadastrado em {{c.criado_em}}</small><br>
+              <small>Skills: {{c.skills|join(', ') or 'nenhuma detectada'}}</small><br>
+              <a href="/curriculos/{{c.id}}/baixar">Baixar</a> ·
+              <form method=post action="/curriculos/{{c.id}}/excluir"
+                    style="display:inline">
+                <button style="width:auto;background:#c00">Excluir</button>
+              </form></div>
+            {% else %}<p>Nenhum currículo ainda. Cadastre o primeiro abaixo.</p>
+            {% endfor %}
+            <div class=cartao><h3>Cadastrar currículo</h3>
+            <form method=post enctype=multipart/form-data>
+              <input name=nome placeholder="Nome (ex.: Desenvolvedor, Dados, Suporte)">
+              <select name=area>
+                <option value=auto>Área: detectar automaticamente</option>
+                {% for a in areas %}<option value="{{a}}">{{rotulos[a]}}</option>
+                {% endfor %}</select>
+              <input name=curriculo type=file accept=".pdf,.docx,.txt" required>
+              <button>Cadastrar</button></form></div>
+            <div class=cartao><h3>Preferência da busca</h3>
+            <form method=post>
+              <select name=preferencia>
+              {% for o in opcoes %}
+                <option value="{{o}}" {% if o==pref %}selected{% endif %}>
+                  {% if o=='recente' %}Dar preferência ao currículo mais recente
+                  {% else %}Dar preferência à área: {{rotulos[o]}}{% endif %}
+                </option>{% endfor %}</select>
+              <button>Salvar preferência</button></form></div>""",
+            nome=session["nome"], cvs=curriculos_do_usuario(uid),
+            rotulos=perfil_mod.ROTULOS_AREA, pref=u["preferencia"],
+            opcoes=opcoes, areas=opcoes[1:])
+
+    @app.route("/curriculos/<int:cid>/baixar")
+    @login_obrigatorio
+    def baixar(cid):
+        con = db.conectar()
+        c = con.execute("SELECT * FROM curriculos WHERE id=? AND usuario_id=?",
+                        (cid, session["usuario_id"])).fetchone()
+        con.close()
+        if not c:
+            abort(404)
+        return send_file(c["arquivo"], as_attachment=True)
+
+    @app.route("/curriculos/<int:cid>/excluir", methods=["POST"])
+    @login_obrigatorio
+    def excluir(cid):
+        con = db.conectar()
+        c = con.execute("SELECT * FROM curriculos WHERE id=? AND usuario_id=?",
+                        (cid, session["usuario_id"])).fetchone()
+        if c:
+            con.execute("DELETE FROM curriculos WHERE id=?", (cid,))
+            con.commit()
+            if os.path.exists(c["arquivo"]):
+                os.remove(c["arquivo"])
+        con.close()
+        return redirect(url_for("curriculos"))
+
+    @app.route("/coletar", methods=["POST"])
+    @login_obrigatorio
+    def coletar_web():
+        uid = session["usuario_id"]
+        con = db.conectar()
+        u = con.execute("SELECT preferencia FROM usuarios WHERE id=?",
+                        (uid,)).fetchone()
+        con.close()
+        vagas = coletar(uid, u["preferencia"])
+        flash(f"Busca concluída: {len(vagas)} vagas pra ti.", "ok")
+        return redirect(url_for("index"))
+
+    @app.route("/")
+    @login_obrigatorio
+    def index():
+        uid = session["usuario_id"]
+        cvs = curriculos_do_usuario(uid)
+        vagas = []
+        caminho = arquivo_vagas(uid)
+        if os.path.exists(caminho):
+            with open(caminho, encoding="utf-8") as f:
+                vagas = json.load(f)
+        return render_template_string(
+            CSS + TOPO + """
+            <h1>Vagas pra ti ({{ vagas|length }})</h1>
+            {% for cat, msg in get_flashed_messages(with_categories=true) %}
+            <p class="{{cat}}">{{msg}}</p>{% endfor %}
+            {% if not cvs %}<p class=erro>Cadastre um currículo em
+            <a href="/curriculos">Meus currículos</a> pra busca usar teu perfil.</p>
+            {% endif %}
+            <form method=post action="/coletar">
+              <button>Buscar vagas agora (demora ~1 minuto)</button></form>
+            {% for v in vagas %}<div class=vaga>
+              <span class=score>{{ v.score }}</span>
+              <strong>{{ v.titulo }}</strong> — {{ v.empresa }}<br>
+              <small>{{ v.fonte }} · {{ v.modalidade }} {{ v.cidade }}/{{ v.estado }}
+              · combina: {{ v.motivos|join(', ') }}</small><br>
+              {% if v.curriculo_sugerido %}
+              <small>Enviar o currículo: <strong>{{ v.curriculo_sugerido }}
+              </strong></small><br>{% endif %}
+              <a href="{{ v.link }}" target="_blank">Abrir vaga e candidatar</a>
+            </div>{% else %}<p>Nenhuma vaga ainda. Clique em buscar.</p>
+            {% endfor %}""",
+            nome=session["nome"], vagas=vagas, cvs=cvs)
+
+    return app
+
+
+if __name__ == "__main__":
+    if len(sys.argv) > 1 and sys.argv[1] == "coletar":
+        coletar()
+    else:
+        criar_app().run(port=5000, debug=True)
