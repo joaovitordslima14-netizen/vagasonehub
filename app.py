@@ -520,8 +520,9 @@ def criar_app():
             flash("Escolha o arquivo do e-mail de alerta (.eml ou .html).",
                   "erro")
             return redirect(url_for("curriculos"))
-        conteudo = arq.read().decode("utf-8", errors="ignore")
-        novas = linkedin_email.extrair(conteudo)
+        # Bytes crus: o .eml do Gmail é MIME codificado (QP/base64) e o
+        # extrator decodifica; decodificar como texto aqui quebraria isso
+        novas = linkedin_email.extrair(arq.read())
         if not novas:
             flash("Não achei vagas nesse arquivo. Confere se é o e-mail "
                   "de alerta de vagas do LinkedIn.", "erro")

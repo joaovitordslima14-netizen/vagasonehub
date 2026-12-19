@@ -113,6 +113,14 @@ def aceita(vaga, prefs):
 
     Retorna (True, None) ou (False, motivo).
     """
+    # Vaga de alerta do LinkedIn sem local/modalidade legíveis no e-mail:
+    # o alerta já foi criado com cargo+localidade pelo próprio usuário,
+    # então não barrar por falta de dado (senão ela some da busca)
+    if (str(vaga.get("fonte", "")).startswith("LinkedIn")
+            and not _norm(vaga.get("modalidade", ""))
+            and not _norm(vaga.get("cidade", ""))
+            and not _norm(vaga.get("estado", ""))):
+        return True, None
     modalidade = modalidade_da_vaga(vaga)
     aceitas = prefs.get("modalidades") or ["remoto", "hibrido", "presencial"]
     if modalidade not in aceitas:
