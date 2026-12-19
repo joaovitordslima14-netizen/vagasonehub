@@ -106,6 +106,62 @@ def criar_app():
     box-sizing:border-box}button{background:#0a7;color:#fff;border:0;
     border-radius:6px;cursor:pointer}.erro{color:#c00}.ok{color:#0a7}
     nav a{margin-right:1rem}</style>"""
+
+    AUTH = """<!doctype html><html lang="pt-BR"><head><meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{{ titulo }} · VagasOneHub</title><style>
+    *{box-sizing:border-box;margin:0;padding:0}
+    body{font-family:'Segoe UI',system-ui,-apple-system,sans-serif;min-height:100vh;
+      display:flex;align-items:center;justify-content:center;padding:1rem;
+      background:linear-gradient(135deg,#0f2027 0%,#203a43 45%,#2c5364 100%)}
+    .brilho{position:fixed;border-radius:50%;filter:blur(90px);opacity:.45;pointer-events:none}
+    .b1{width:420px;height:420px;background:#00c896;top:-140px;left:-120px}
+    .b2{width:360px;height:360px;background:#2979ff;bottom:-140px;right:-100px}
+    .cartao{position:relative;width:100%;max-width:400px;background:rgba(255,255,255,.97);
+      border-radius:20px;padding:2.4rem 2.2rem 2rem;
+      box-shadow:0 24px 60px rgba(0,0,0,.45);animation:subir .5s ease}
+    @keyframes subir{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
+    .logo{text-align:center;margin-bottom:.4rem}
+    .logo .icone{display:inline-flex;align-items:center;justify-content:center;
+      width:62px;height:62px;border-radius:18px;font-size:30px;color:#fff;
+      background:linear-gradient(135deg,#00c896,#2979ff);
+      box-shadow:0 10px 24px rgba(0,200,150,.4)}
+    .logo h1{font-size:1.65rem;color:#14323f;margin-top:.7rem;letter-spacing:-.5px}
+    .logo h1 span{color:#00a67e}
+    .logo p{color:#6b7c85;font-size:.92rem;margin-top:.25rem}
+    form{margin-top:1.6rem}
+    label{display:block;font-size:.82rem;font-weight:600;color:#33505c;margin:.9rem 0 .35rem}
+    input{width:100%;padding:.8rem .95rem;border:1.5px solid #d7e1e6;border-radius:12px;
+      font-size:.98rem;background:#f7fafb;transition:border-color .2s,box-shadow .2s}
+    input:focus{outline:none;border-color:#00c896;background:#fff;
+      box-shadow:0 0 0 4px rgba(0,200,150,.16)}
+    button{width:100%;margin-top:1.4rem;padding:.85rem;border:0;border-radius:12px;
+      font-size:1rem;font-weight:700;color:#fff;cursor:pointer;
+      background:linear-gradient(135deg,#00c896,#00a67e);
+      box-shadow:0 10px 22px rgba(0,166,126,.35);transition:transform .15s,box-shadow .15s}
+    button:hover{transform:translateY(-1px);box-shadow:0 14px 26px rgba(0,166,126,.42)}
+    button:active{transform:none}
+    .erro{background:#fdecec;color:#b3261e;border:1px solid #f5c6c2;border-radius:12px;
+      padding:.7rem .9rem;font-size:.9rem;margin-top:1.2rem;text-align:center}
+    .troca{text-align:center;color:#6b7c85;font-size:.92rem;margin-top:1.4rem}
+    .troca a{color:#00a67e;font-weight:700;text-decoration:none}
+    .troca a:hover{text-decoration:underline}
+    .rodape{text-align:center;color:#9db4bd;font-size:.78rem;margin-top:1.6rem}
+    </style></head><body><div class="brilho b1"></div><div class="brilho b2"></div>
+    <main class="cartao"><div class="logo"><span class="icone">💼</span>
+    <h1>Vagas<span>OneHub</span></h1><p>{{ subtitulo }}</p></div>
+    {% if erro %}<p class="erro">{{ erro }}</p>{% endif %}
+    <form method="post">{{ campos|safe }}
+    <button type="submit">{{ botao }}</button></form>
+    <p class="troca">{{ troca|safe }}</p>
+    <p class="rodape">Suas vagas, seus currículos, num lugar só.</p>
+    </main></body></html>"""
+
+    def pagina_auth(titulo, subtitulo, campos, botao, troca, erro=None):
+        return render_template_string(
+            AUTH, titulo=titulo, subtitulo=subtitulo, campos=campos,
+            botao=botao, troca=troca, erro=erro)
+
     TOPO = """<nav><a href="/">Vagas</a><a href="/curriculos">Meus currículos</a>
     <a href="/sair">Sair ({{ nome }})</a></nav>"""
 
@@ -141,14 +197,17 @@ def criar_app():
                     erro = "Esse e-mail já tem conta. Faça login."
                 finally:
                     con.close()
-        return render_template_string(
-            CSS + """<h1>Criar conta</h1>{% if erro %}<p class=erro>{{erro}}</p>
-            {% endif %}<form method=post>
-            <input name=nome placeholder="Seu nome" required>
-            <input name=email type=email placeholder="E-mail" required>
-            <input name=senha type=password placeholder="Senha" required>
-            <button>Criar conta</button></form>
-            <p>Já tem conta? <a href="/login">Entrar</a></p>""", erro=erro)
+        return pagina_auth(
+            "Criar conta", "Crie sua conta e cadastre seus currículos",
+            """<label for=nome>Nome</label>
+            <input id=nome name=nome placeholder="Seu nome" required autofocus>
+            <label for=email>E-mail</label>
+            <input id=email name=email type=email placeholder="voce@email.com" required>
+            <label for=senha>Senha</label>
+            <input id=senha name=senha type=password
+                   placeholder="Pelo menos 6 caracteres" required>""",
+            "Criar conta",
+            'Já tem conta? <a href="/login">Entrar</a>', erro)
 
     @app.route("/login", methods=["GET", "POST"])
     def login():
@@ -164,14 +223,15 @@ def criar_app():
                 session["nome"] = u["nome"]
                 return redirect(url_for("index"))
             erro = "E-mail ou senha incorretos."
-        return render_template_string(
-            CSS + """<h1>Entrar</h1>{% if erro %}<p class=erro>{{erro}}</p>
-            {% endif %}<form method=post>
-            <input name=email type=email placeholder="E-mail" required>
-            <input name=senha type=password placeholder="Senha" required>
-            <button>Entrar</button></form>
-            <p>Primeira vez? <a href="/registrar">Criar conta</a></p>""",
-            erro=erro)
+        return pagina_auth(
+            "Entrar", "Que bom te ver de novo 👋",
+            """<label for=email>E-mail</label>
+            <input id=email name=email type=email placeholder="voce@email.com"
+                   required autofocus>
+            <label for=senha>Senha</label>
+            <input id=senha name=senha type=password placeholder="Sua senha" required>""",
+            "Entrar",
+            'Primeira vez aqui? <a href="/registrar">Criar conta</a>', erro)
 
     @app.route("/sair")
     def sair():
