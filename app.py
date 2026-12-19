@@ -166,7 +166,7 @@ def criar_app():
     </style></head><body>"""
 
     TOPO = """<header><div class="dentro">
-    <a class="marca" href="/"><img src="/static/icone-192.png" alt=""
+    <a class="marca" href="/"><img src="/static/icone.svg" alt=""
       style="width:42px;height:42px;border-radius:11px;object-fit:cover">Vagas<span>OneHub</span></a>
     <nav><a href="/">Vagas</a><a href="/curriculos">Meus currículos</a>
     <a href="/sair">Sair ({{ nome }})</a></nav></div></header><main>"""
@@ -217,9 +217,9 @@ def criar_app():
     .rodape{text-align:center;color:#9db4bd;font-size:.78rem;margin-top:1.6rem}
     </style></head><body><div class="brilho b1"></div><div class="brilho b2"></div>
     <main class="cartao"><div class="logo">
-    <img src="/static/logo.jpg" alt="VagasOneHub"
-         style="width:190px;height:190px;object-fit:cover;border-radius:24px;
-                box-shadow:0 14px 34px rgba(15,32,39,.35)">
+    <img src="/static/logo.svg" alt="VagasOneHub"
+         style="width:270px;max-width:100%;border-radius:20px;
+                box-shadow:0 14px 34px rgba(15,32,39,.30)">
     <p>{{ subtitulo }}</p></div>
     {% if erro %}<p class="erro">{{ erro }}</p>{% endif %}
     <form method="post">{{ campos|safe }}
@@ -244,15 +244,13 @@ def criar_app():
 
     @app.route("/static/logo.jpg")
     def logo():
-        import base64, logo_dados
-        return app.response_class(base64.b64decode(logo_dados.LOGO),
-                                  mimetype="image/jpeg")
+        return app.send_static_file("logo.svg")
 
     @app.route("/static/icone-<int:tamanho>.png")
     def icone(tamanho):
         import base64, logo_dados
         return app.response_class(base64.b64decode(logo_dados.ICONE),
-                                  mimetype="image/jpeg")
+                                  mimetype="image/png")
 
     @app.route("/sw.js")
     def service_worker():
