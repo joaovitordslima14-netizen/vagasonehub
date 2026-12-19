@@ -402,6 +402,20 @@ def criar_app():
               <strong>{{c.nome}}</strong>
               <small>· {{rotulos[c.area]}} · cadastrado em {{c.criado_em}}</small><br>
               <small>Skills: {{c.skills|join(', ') or 'nenhuma detectada'}}</small><br>
+              <details style="margin-top:.6rem">
+                <summary style="cursor:pointer;color:#00a67e;font-weight:700">
+                  ✏️ Editar informações</summary>
+                <form method=post action="/curriculos/{{c.id}}/editar">
+                  <label>Nome do currículo</label>
+                  <input name=nome value="{{c.nome}}" required>
+                  <label>Área</label>
+                  <select name=area>
+                    {% for a in areas %}
+                    <option value="{{a}}"
+                      {% if a==c.area %}selected{% endif %}>{{rotulos[a]}}</option>
+                    {% endfor %}</select>
+                  <button>Salvar alterações</button>
+                </form></details>
               <a href="/curriculos/{{c.id}}/baixar">Baixar</a> ·
               <form method=post action="/curriculos/{{c.id}}/excluir"
                     style="display:inline">
@@ -478,6 +492,22 @@ def criar_app():
         import io
         return send_file(io.BytesIO(bytes(c["conteudo"])),
                          as_attachment=True, download_name=c["arquivo"])
+
+    @app.route("/curriculos/<int:cid>/editar", methods=["POST"])
+    @login_obrigatorio
+    def editar_curriculo(cid):
+        nome = request.form.get("nome", "").strip()
+        area = request.form.get("area", "geral")
+        if area not in perfil_mod.ROTULOS_AREA:
+            area = "geral"
+        if nome:
+            db.executar(
+                "UPDATE curriculos SET nome=?, area=? "
+                "WHERE id=? AND usuario_id=?",
+                (nome, area, cid, session["usuario_id"]))
+            flash(f"Currículo atualizado para '{nome}' "
+                  f"({perfil_mod.ROTULOS_AREA[area]}).", "ok")
+        return redirect(url_for("curriculos"))
 
     @app.route("/curriculos/<int:cid>/excluir", methods=["POST"])
     @login_obrigatorio
