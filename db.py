@@ -38,5 +38,17 @@ def iniciar():
         criado_em TEXT NOT NULL DEFAULT (datetime('now', 'localtime'))
     );
     """)
+    # Preferências de localização (migração pra bancos já existentes)
+    colunas = {l[1] for l in con.execute("PRAGMA table_info(usuarios)")}
+    novas = {
+        "modalidades": "TEXT NOT NULL DEFAULT 'remoto,hibrido,presencial'",
+        "pais": "TEXT NOT NULL DEFAULT 'Brasil'",
+        "estado": "TEXT NOT NULL DEFAULT ''",
+        "cidade": "TEXT NOT NULL DEFAULT ''",
+        "proximidade": "TEXT NOT NULL DEFAULT 'vizinhas'",
+    }
+    for nome, definicao in novas.items():
+        if nome not in colunas:
+            con.execute(f"ALTER TABLE usuarios ADD COLUMN {nome} {definicao}")
     con.commit()
     con.close()

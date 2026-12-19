@@ -15,6 +15,11 @@ na fonte e qual currículo enviar.
 - **Preferência de busca** — dar preferência ao currículo mais recente ou a
   uma área (desenvolvimento, dados, suporte, administrativo); a preferência
   pesa no ranking e cada vaga indica o currículo sugerido
+- **Modalidade e localização** — escolha as modalidades aceitas (remoto,
+  híbrido, presencial) e, opcionalmente, país, estado e/ou cidade em
+  qualquer combinação; no híbrido/presencial, um raio de proximidade
+  (só a cidade, cidades vizinhas, o estado ou qualquer lugar) a partir da
+  cidade escolhida. A cidade/estado podem ser detectados do currículo
 - **Filtros** — exclui vagas sênior/SR, que exigem graduação completa
   (salvo se aceitam quem está cursando), antigas demais, de empresa
   confidencial e presenciais fora das cidades aceitas

@@ -72,7 +72,35 @@ def area_da_vaga(titulo):
     return detectar_area("", titulo)
 
 
-def montar_perfil(curriculos, preferencia):
+def detectar_local(texto):
+    """Tenta achar cidade/estado no currículo (ex.: 'Gravataí/RS').
+
+    Retorna (cidade, estado) com o que encontrar; '' no que não achar.
+    """
+    import locais
+    t = texto or ""
+    # Padrão Cidade/UF ou Cidade - UF
+    m = re.search(r"([A-ZÀ-Ú][\wÀ-ú]+(?: [A-ZÀ-Úa-zà-ú]+){0,3})\s*[/\-–]\s*"
+                  r"(AC|AL|AP|AM|BA|CE|DF|ES|GO|MA|MT|MS|MG|PA|PB|PR|PE|PI|"
+                  r"RJ|RN|RS|RO|RR|SC|SP|SE|TO)\b", t)
+    if m:
+        return m.group(1).strip(), locais.ESTADOS[m.group(2).lower()]
+    # Cidade conhecida das regiões metropolitanas + estado por extenso
+    tn = _norm(t)
+    for cidade, vizinhas in locais.VIZINHAS.items():
+        for v in vizinhas:
+            if _norm(v) in tn:
+                for uf, nome in locais.ESTADOS.items():
+                    if _norm(nome) in tn:
+                        return v.title(), nome
+                return v.title(), ""
+    for uf, nome in locais.ESTADOS.items():
+        if _norm(nome) in tn:
+            return "", nome
+    return "", ""
+
+
+def montar_perfil(curriculos, preferencia, localizacao=None):
     """curriculos: lista de dicts (mais recente primeiro), com skills em lista.
 
     preferencia: 'recente' ou uma área. Retorna o perfil usado no ranking:
@@ -96,7 +124,8 @@ def montar_perfil(curriculos, preferencia):
             skills[s] = max(skills.get(s, 0), peso)
     return {"skills": skills, "area_preferida": area_preferida,
             "curriculos": ordenados,
-            "principal": ordenados[0]["nome"]}
+            "principal": ordenados[0]["nome"],
+            "localizacao": localizacao}
 
 
 def skills_json(skills):

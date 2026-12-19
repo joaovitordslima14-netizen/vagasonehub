@@ -17,6 +17,7 @@ from functools import wraps
 
 import config
 import db
+import locais
 import matcher
 import perfil as perfil_mod
 from coletores import adzuna, gupy, jooble, linkedin_email
@@ -38,11 +39,24 @@ def curriculos_do_usuario(usuario_id):
     return [dict(l, skills=json.loads(l["skills"])) for l in linhas]
 
 
+def prefs_localizacao(usuario_id):
+    con = db.conectar()
+    u = con.execute("SELECT modalidades, pais, estado, cidade, proximidade "
+                    "FROM usuarios WHERE id=?", (usuario_id,)).fetchone()
+    con.close()
+    if not u:
+        return None
+    return {"modalidades": [m for m in u["modalidades"].split(",") if m],
+            "pais": u["pais"], "estado": u["estado"], "cidade": u["cidade"],
+            "proximidade": u["proximidade"]}
+
+
 def coletar(usuario_id=None, preferencia="recente"):
     perfil = None
     if usuario_id:
         perfil = perfil_mod.montar_perfil(
-            curriculos_do_usuario(usuario_id), preferencia)
+            curriculos_do_usuario(usuario_id), preferencia,
+            localizacao=prefs_localizacao(usuario_id))
     todas = []
     for termo in config.BUSCAS:
         print(f"Buscando '{termo}'...")
@@ -167,6 +181,22 @@ def criar_app():
     def curriculos():
         uid = session["usuario_id"]
         if request.method == "POST":
+            if "salvar_local" in request.form:
+                modalidades = ",".join(request.form.getlist("modalidades"))
+                if not modalidades:
+                    flash("Escolha pelo menos uma modalidade.", "erro")
+                    return redirect(url_for("curriculos"))
+                con = db.conectar()
+                con.execute(
+                    "UPDATE usuarios SET modalidades=?, pais=?, estado=?, "
+                    "cidade=?, proximidade=? WHERE id=?",
+                    (modalidades, request.form.get("pais", "").strip(),
+                     request.form.get("estado", "").strip(),
+                     request.form.get("cidade", "").strip(),
+                     request.form.get("proximidade", "vizinhas"), uid))
+                con.commit(); con.close()
+                flash("Localização salva. Rode uma nova busca pra aplicar.", "ok")
+                return redirect(url_for("curriculos"))
             if "preferencia" in request.form:
                 con = db.conectar()
                 con.execute("UPDATE usuarios SET preferencia=? WHERE id=?",
@@ -208,9 +238,12 @@ def criar_app():
             return redirect(url_for("curriculos"))
 
         con = db.conectar()
-        u = con.execute("SELECT preferencia FROM usuarios WHERE id=?",
-                        (uid,)).fetchone()
+        u = con.execute("SELECT * FROM usuarios WHERE id=?", (uid,)).fetchone()
         con.close()
+        cvs = curriculos_do_usuario(uid)
+        sugestao = ("", "")
+        if cvs:
+            sugestao = perfil_mod.detectar_local(cvs[0]["texto"])
         opcoes = ["recente", "desenvolvimento", "dados", "suporte",
                   "administrativo"]
         return render_template_string(
@@ -246,10 +279,46 @@ def criar_app():
                   {% if o=='recente' %}Dar preferência ao currículo mais recente
                   {% else %}Dar preferência à área: {{rotulos[o]}}{% endif %}
                 </option>{% endfor %}</select>
-              <button>Salvar preferência</button></form></div>""",
-            nome=session["nome"], cvs=curriculos_do_usuario(uid),
+              <button>Salvar preferência</button></form></div>
+            <div class=cartao><h3>Modalidade e localização</h3>
+            <p><small>Marque as modalidades que você aceita. País, estado e
+            cidade são opcionais — preencha só o que quiser filtrar, em
+            qualquer combinação (só país, só estado, estado + cidade...).
+            Campo vazio = sem filtro. No presencial, a proximidade define o
+            raio a partir da cidade escolhida.
+            {% if sugestao[0] or sugestao[1] %}<br>Detectado no seu currículo
+            mais recente: <strong>{{ sugestao[0] }}{% if sugestao[1] %} /
+            {{ sugestao[1] }}{% endif %}</strong> — confira e salve se estiver
+            certo.{% endif %}</small></p>
+            <form method=post>
+              <input type=hidden name=salvar_local value=1>
+              <label><input type=checkbox name=modalidades value=remoto
+                style="width:auto" {% if 'remoto' in mods %}checked{% endif %}>
+                Remoto</label>
+              <label><input type=checkbox name=modalidades value=hibrido
+                style="width:auto" {% if 'hibrido' in mods %}checked{% endif %}>
+                Híbrido</label>
+              <label><input type=checkbox name=modalidades value=presencial
+                style="width:auto" {% if 'presencial' in mods %}checked{% endif %}>
+                Presencial</label>
+              <input name=pais placeholder="País (opcional)"
+                     value="{{ u['pais'] }}">
+              <input name=estado placeholder="Estado (opcional, ex.: RS ou Rio Grande do Sul)"
+                     value="{{ u['estado'] or sugestao[1] }}">
+              <input name=cidade placeholder="Cidade (opcional, ex.: Gravataí)"
+                     value="{{ u['cidade'] or sugestao[0] }}">
+              <label><small>Proximidade no presencial:</small></label>
+              <select name=proximidade>
+              {% for chave, rotulo in proximidades.items() %}
+                <option value="{{chave}}"
+                  {% if chave==u['proximidade'] %}selected{% endif %}>
+                  {{rotulo}}</option>{% endfor %}</select>
+              <button>Salvar localização</button></form></div>""",
+            nome=session["nome"], cvs=cvs,
             rotulos=perfil_mod.ROTULOS_AREA, pref=u["preferencia"],
-            opcoes=opcoes, areas=opcoes[1:])
+            opcoes=opcoes, areas=opcoes[1:], u=u, sugestao=sugestao,
+            mods=u["modalidades"].split(","),
+            proximidades=locais.PROXIMIDADES)
 
     @app.route("/curriculos/<int:cid>/baixar")
     @login_obrigatorio

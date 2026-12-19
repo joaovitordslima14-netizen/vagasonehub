@@ -56,7 +56,13 @@ def avaliar(vaga, perfil=None):
         return None, "fora das áreas de interesse", None
 
     remoto = "remot" in modalidade or "remot" in local
-    if not remoto and local.strip():
+    prefs_local = (perfil or {}).get("localizacao")
+    if prefs_local:
+        import locais
+        ok, motivo = locais.aceita(vaga, prefs_local)
+        if not ok:
+            return None, motivo, None
+    elif not remoto and local.strip():
         if not _contem(local, config.CIDADES_ACEITAS):
             return None, "cidade fora do raio aceito", None
 
