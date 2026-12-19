@@ -55,8 +55,12 @@ Em `config.py`: cargos de interesse, termos que excluem (sênior, gerente...),
 cidades aceitas e termos de busca. O catálogo de skills reconhecidas nos
 currículos fica em `perfil.py`.
 
-## Privacidade
+## Banco de dados e persistência
 
-Currículos, banco de dados, vagas coletadas e chaves ficam só na pasta
-`dados/` local, ignorada pelo Git (`.gitignore`). Nada pessoal vai pro
-repositório.
+- **Local**: SQLite em `dados/app.db`.
+- **Produção (Render)**: Postgres do próprio Render, declarado no
+  `render.yaml` e ligado pela variável `DATABASE_URL`. Contas, currículos
+  (arquivo guardado no banco), preferências e vagas coletadas sobrevivem a
+  reinícios e deploys. Atenção: o Postgres gratuito do Render expira em
+  30 dias; depois disso é preciso migrar ou assinar um plano.
+- Nada pessoal vai pro repositório: `dados/` é ignorada pelo Git.

@@ -31,19 +31,18 @@ def arquivo_vagas(usuario_id=None):
 
 
 def curriculos_do_usuario(usuario_id):
-    con = db.conectar()
-    linhas = con.execute(
-        "SELECT * FROM curriculos WHERE usuario_id=? ORDER BY id DESC",
-        (usuario_id,)).fetchall()
-    con.close()
-    return [dict(l, skills=json.loads(l["skills"])) for l in linhas]
+    linhas = db.todos(
+        "SELECT id, usuario_id, nome, area, arquivo, texto, skills, criado_em "
+        "FROM curriculos WHERE usuario_id=? ORDER BY id DESC", (usuario_id,))
+    for l in linhas:
+        l["skills"] = json.loads(l["skills"])
+        l["criado_em"] = str(l["criado_em"])[:16]
+    return linhas
 
 
 def prefs_localizacao(usuario_id):
-    con = db.conectar()
-    u = con.execute("SELECT modalidades, pais, estado, cidade, proximidade "
-                    "FROM usuarios WHERE id=?", (usuario_id,)).fetchone()
-    con.close()
+    u = db.um("SELECT modalidades, pais, estado, cidade, proximidade "
+              "FROM usuarios WHERE id=?", (usuario_id,))
     if not u:
         return None
     return {"modalidades": [m for m in u["modalidades"].split(",") if m],
@@ -67,10 +66,21 @@ def coletar(usuario_id=None, preferencia="recente"):
     print(f"Coletadas: {len(todas)} vagas brutas")
     filtradas = matcher.processar(todas, perfil)
     print(f"Após filtros/dedupe: {len(filtradas)} vagas")
-    destino = arquivo_vagas(usuario_id)
-    os.makedirs(os.path.dirname(destino), exist_ok=True)
-    with open(destino, "w", encoding="utf-8") as f:
-        json.dump(filtradas, f, ensure_ascii=False, indent=2)
+    if usuario_id:
+        db.iniciar()
+        dados = json.dumps(filtradas, ensure_ascii=False)
+        if db.um("SELECT usuario_id FROM vagas_cache WHERE usuario_id=?",
+                 (usuario_id,)):
+            db.executar("UPDATE vagas_cache SET dados=? WHERE usuario_id=?",
+                        (dados, usuario_id))
+        else:
+            db.executar("INSERT INTO vagas_cache (usuario_id, dados) "
+                        "VALUES (?, ?)", (usuario_id, dados))
+    else:
+        destino = arquivo_vagas()
+        os.makedirs(os.path.dirname(destino), exist_ok=True)
+        with open(destino, "w", encoding="utf-8") as f:
+            json.dump(filtradas, f, ensure_ascii=False, indent=2)
     return filtradas
 
 
@@ -230,20 +240,15 @@ def criar_app():
             if len(senha) < 6:
                 erro = "A senha precisa de pelo menos 6 caracteres."
             else:
-                con = db.conectar()
                 try:
-                    cur = con.execute(
+                    session["usuario_id"] = db.executar(
                         "INSERT INTO usuarios (nome, email, senha_hash) "
                         "VALUES (?, ?, ?)",
                         (nome, email, generate_password_hash(senha)))
-                    con.commit()
-                    session["usuario_id"] = cur.lastrowid
                     session["nome"] = nome
                     return redirect(url_for("curriculos"))
                 except Exception:
                     erro = "Esse e-mail já tem conta. Faça login."
-                finally:
-                    con.close()
         return pagina_auth(
             "Criar conta", "Crie sua conta e cadastre seus currículos",
             """<label for=nome>Nome</label>
@@ -261,10 +266,7 @@ def criar_app():
         erro = None
         if request.method == "POST":
             email = request.form["email"].strip().lower()
-            con = db.conectar()
-            u = con.execute("SELECT * FROM usuarios WHERE email=?",
-                            (email,)).fetchone()
-            con.close()
+            u = db.um("SELECT * FROM usuarios WHERE email=?", (email,))
             if u and check_password_hash(u["senha_hash"], request.form["senha"]):
                 session["usuario_id"] = u["id"]
                 session["nome"] = u["nome"]
@@ -295,22 +297,18 @@ def criar_app():
                 if not modalidades:
                     flash("Escolha pelo menos uma modalidade.", "erro")
                     return redirect(url_for("curriculos"))
-                con = db.conectar()
-                con.execute(
+                db.executar(
                     "UPDATE usuarios SET modalidades=?, pais=?, estado=?, "
                     "cidade=?, proximidade=? WHERE id=?",
                     (modalidades, request.form.get("pais", "").strip(),
                      request.form.get("estado", "").strip(),
                      request.form.get("cidade", "").strip(),
                      request.form.get("proximidade", "vizinhas"), uid))
-                con.commit(); con.close()
                 flash("Localização salva. Rode uma nova busca pra aplicar.", "ok")
                 return redirect(url_for("curriculos"))
             if "preferencia" in request.form:
-                con = db.conectar()
-                con.execute("UPDATE usuarios SET preferencia=? WHERE id=?",
+                db.executar("UPDATE usuarios SET preferencia=? WHERE id=?",
                             (request.form["preferencia"], uid))
-                con.commit(); con.close()
                 flash("Preferência salva. Rode uma nova busca pra aplicar.", "ok")
                 return redirect(url_for("curriculos"))
             arq = request.files.get("curriculo")
@@ -329,26 +327,17 @@ def criar_app():
             if area == "auto":
                 area = perfil_mod.detectar_area(texto, nome)
             skills = perfil_mod.detectar_skills(texto)
-            destino = os.path.join(
-                db.PASTA_CURRICULOS,
-                f"{uid}_{secrets.token_hex(4)}_{secure_filename(arq.filename)}")
-            with open(destino, "wb") as f:
-                f.write(conteudo)
-            con = db.conectar()
-            con.execute(
+            db.executar(
                 "INSERT INTO curriculos (usuario_id, nome, area, arquivo, "
-                "texto, skills) VALUES (?, ?, ?, ?, ?, ?)",
-                (uid, nome, area, destino, texto,
-                 perfil_mod.skills_json(skills)))
-            con.commit(); con.close()
+                "conteudo, texto, skills) VALUES (?, ?, ?, ?, ?, ?, ?)",
+                (uid, nome, area, secure_filename(arq.filename), conteudo,
+                 texto, perfil_mod.skills_json(skills)))
             flash(f"Currículo '{nome}' cadastrado "
                   f"({perfil_mod.ROTULOS_AREA[area]}; "
                   f"{len(skills)} skills detectadas).", "ok")
             return redirect(url_for("curriculos"))
 
-        con = db.conectar()
-        u = con.execute("SELECT * FROM usuarios WHERE id=?", (uid,)).fetchone()
-        con.close()
+        u = db.um("SELECT * FROM usuarios WHERE id=?", (uid,))
         cvs = curriculos_do_usuario(uid)
         sugestao = ("", "")
         if cvs:
@@ -432,36 +421,27 @@ def criar_app():
     @app.route("/curriculos/<int:cid>/baixar")
     @login_obrigatorio
     def baixar(cid):
-        con = db.conectar()
-        c = con.execute("SELECT * FROM curriculos WHERE id=? AND usuario_id=?",
-                        (cid, session["usuario_id"])).fetchone()
-        con.close()
-        if not c:
+        c = db.um("SELECT arquivo, conteudo FROM curriculos "
+                  "WHERE id=? AND usuario_id=?",
+                  (cid, session["usuario_id"]))
+        if not c or not c["conteudo"]:
             abort(404)
-        return send_file(c["arquivo"], as_attachment=True)
+        import io
+        return send_file(io.BytesIO(bytes(c["conteudo"])),
+                         as_attachment=True, download_name=c["arquivo"])
 
     @app.route("/curriculos/<int:cid>/excluir", methods=["POST"])
     @login_obrigatorio
     def excluir(cid):
-        con = db.conectar()
-        c = con.execute("SELECT * FROM curriculos WHERE id=? AND usuario_id=?",
-                        (cid, session["usuario_id"])).fetchone()
-        if c:
-            con.execute("DELETE FROM curriculos WHERE id=?", (cid,))
-            con.commit()
-            if os.path.exists(c["arquivo"]):
-                os.remove(c["arquivo"])
-        con.close()
+        db.executar("DELETE FROM curriculos WHERE id=? AND usuario_id=?",
+                    (cid, session["usuario_id"]))
         return redirect(url_for("curriculos"))
 
     @app.route("/coletar", methods=["POST"])
     @login_obrigatorio
     def coletar_web():
         uid = session["usuario_id"]
-        con = db.conectar()
-        u = con.execute("SELECT preferencia FROM usuarios WHERE id=?",
-                        (uid,)).fetchone()
-        con.close()
+        u = db.um("SELECT preferencia FROM usuarios WHERE id=?", (uid,))
         vagas = coletar(uid, u["preferencia"])
         flash(f"Busca concluída: {len(vagas)} vagas pra ti.", "ok")
         return redirect(url_for("index"))
@@ -472,10 +452,10 @@ def criar_app():
         uid = session["usuario_id"]
         cvs = curriculos_do_usuario(uid)
         vagas = []
-        caminho = arquivo_vagas(uid)
-        if os.path.exists(caminho):
-            with open(caminho, encoding="utf-8") as f:
-                vagas = json.load(f)
+        cache = db.um("SELECT dados FROM vagas_cache WHERE usuario_id=?",
+                      (uid,))
+        if cache:
+            vagas = json.loads(cache["dados"])
         return render_template_string(
             CSS + TOPO + """
             <h1>Vagas pra ti ({{ vagas|length }})</h1>
