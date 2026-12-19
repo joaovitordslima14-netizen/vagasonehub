@@ -93,6 +93,11 @@ def iniciar():
                 texto TEXT NOT NULL DEFAULT '',
                 skills TEXT NOT NULL DEFAULT '[]',
                 criado_em TIMESTAMP NOT NULL DEFAULT now())""",
+            """CREATE TABLE IF NOT EXISTS alertas_linkedin (
+                usuario_id INTEGER PRIMARY KEY REFERENCES usuarios(id)
+                    ON DELETE CASCADE,
+                vagas TEXT NOT NULL DEFAULT '[]',
+                atualizado_em TIMESTAMP NOT NULL DEFAULT now())""",
             """CREATE TABLE IF NOT EXISTS vagas_cache (
                 usuario_id INTEGER PRIMARY KEY REFERENCES usuarios(id)
                     ON DELETE CASCADE,
@@ -125,6 +130,11 @@ def iniciar():
         texto TEXT NOT NULL DEFAULT '',
         skills TEXT NOT NULL DEFAULT '[]',
         criado_em TEXT NOT NULL DEFAULT (datetime('now', 'localtime'))
+    );
+    CREATE TABLE IF NOT EXISTS alertas_linkedin (
+        usuario_id INTEGER PRIMARY KEY REFERENCES usuarios(id) ON DELETE CASCADE,
+        vagas TEXT NOT NULL DEFAULT '[]',
+        atualizado_em TEXT NOT NULL DEFAULT (datetime('now', 'localtime'))
     );
     CREATE TABLE IF NOT EXISTS vagas_cache (
         usuario_id INTEGER PRIMARY KEY REFERENCES usuarios(id) ON DELETE CASCADE,

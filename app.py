@@ -63,6 +63,12 @@ def coletar(usuario_id=None, preferencia="recente"):
         todas += adzuna.buscar(termo, config.LOCAL_BUSCA)
         todas += jooble.buscar(termo, config.LOCAL_BUSCA)
     todas += linkedin_email.buscar()
+    if usuario_id:
+        db.iniciar()
+        linha = db.um("SELECT vagas FROM alertas_linkedin WHERE usuario_id=?",
+                      (usuario_id,))
+        if linha:
+            todas += json.loads(linha["vagas"])
     print(f"Coletadas: {len(todas)} vagas brutas")
     filtradas = matcher.processar(todas, perfil)
     print(f"Após filtros/dedupe: {len(filtradas)} vagas")
@@ -411,6 +417,16 @@ def criar_app():
                 {% endfor %}</select>
               <input name=curriculo type=file accept=".pdf,.docx,.txt" required>
               <button>Cadastrar</button></form></div>
+            <div class=cartao><h3>Alertas do LinkedIn</h3>
+            <p><small>Crie alertas de vaga no LinkedIn (busca de vagas →
+            "Criar alerta") e, quando o e-mail chegar, salve ele como
+            arquivo (.eml) e envie aqui. As vagas do LinkedIn entram na
+            busca junto com as da Gupy, sem scraping e sem risco pra sua
+            conta.</small></p>
+            <form method=post action="/alertas-linkedin"
+                  enctype=multipart/form-data>
+              <input name=alerta type=file accept=".eml,.html,.htm,.txt" required>
+              <button>Importar alerta do LinkedIn</button></form></div>
             <div class=cartao><h3>Preferência da busca</h3>
             <form method=post>
               <select name=preferencia>
@@ -493,6 +509,40 @@ def criar_app():
     def excluir(cid):
         db.executar("DELETE FROM curriculos WHERE id=? AND usuario_id=?",
                     (cid, session["usuario_id"]))
+        return redirect(url_for("curriculos"))
+
+    @app.route("/alertas-linkedin", methods=["POST"])
+    @login_obrigatorio
+    def alertas_linkedin():
+        uid = session["usuario_id"]
+        arq = request.files.get("alerta")
+        if not arq or not arq.filename:
+            flash("Escolha o arquivo do e-mail de alerta (.eml ou .html).",
+                  "erro")
+            return redirect(url_for("curriculos"))
+        conteudo = arq.read().decode("utf-8", errors="ignore")
+        novas = linkedin_email.extrair(conteudo)
+        if not novas:
+            flash("Não achei vagas nesse arquivo. Confere se é o e-mail "
+                  "de alerta de vagas do LinkedIn.", "erro")
+            return redirect(url_for("curriculos"))
+        atuais = []
+        linha = db.um("SELECT vagas FROM alertas_linkedin WHERE usuario_id=?",
+                      (uid,))
+        if linha:
+            atuais = json.loads(linha["vagas"])
+        links = {v["link"] for v in atuais}
+        adicionadas = [v for v in novas if v["link"] not in links]
+        todas = (atuais + adicionadas)[-300:]
+        dados = json.dumps(todas, ensure_ascii=False)
+        if linha:
+            db.executar("UPDATE alertas_linkedin SET vagas=? "
+                        "WHERE usuario_id=?", (dados, uid))
+        else:
+            db.executar("INSERT INTO alertas_linkedin (usuario_id, vagas) "
+                        "VALUES (?, ?)", (uid, dados))
+        flash(f"Alerta do LinkedIn importado: {len(adicionadas)} vaga(s) "
+              "nova(s). Elas entram na próxima busca.", "ok")
         return redirect(url_for("curriculos"))
 
     @app.route("/coletar", methods=["POST"])

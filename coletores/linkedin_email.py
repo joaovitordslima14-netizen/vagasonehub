@@ -23,16 +23,10 @@ def _limpar(texto):
     return html.unescape(re.sub(r"\s+", " ", texto)).strip()
 
 
-def buscar():
+def extrair(conteudo):
+    """Extrai vagas de um e-mail de alerta do LinkedIn (texto/HTML)."""
     vagas = []
-    if not os.path.isdir(PASTA):
-        return vagas
-    for nome in sorted(os.listdir(PASTA)):
-        if not nome.lower().endswith((".eml", ".html", ".htm", ".txt")):
-            continue
-        caminho = os.path.join(PASTA, nome)
-        with open(caminho, "r", encoding="utf-8", errors="ignore") as f:
-            conteudo = f.read()
+    if True:
         for link, titulo in PADRAO_LINK.findall(conteudo):
             titulo = _limpar(titulo)
             if not titulo or len(titulo) < 4:
@@ -48,4 +42,17 @@ def buscar():
                 "link": html.unescape(link).split("?")[0],
                 "publicada_em": "",
             })
+    return vagas
+
+
+def buscar():
+    vagas = []
+    if not os.path.isdir(PASTA):
+        return vagas
+    for nome in sorted(os.listdir(PASTA)):
+        if not nome.lower().endswith((".eml", ".html", ".htm", ".txt")):
+            continue
+        with open(os.path.join(PASTA, nome), encoding="utf-8",
+                  errors="ignore") as f:
+            vagas += extrair(f.read())
     return vagas
